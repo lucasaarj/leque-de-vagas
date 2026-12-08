@@ -8,6 +8,9 @@ export type Vaga = {
   local: string;
   aceitaIniciante: boolean;
   descricao: string;
+  autorId: string | null;
+  publicadaEm: string;
+  arquivada: boolean;
 };
 
 export type Empresa = {
@@ -15,6 +18,14 @@ export type Empresa = {
   nome: string;
   sobre: string;
   site: string;
+};
+
+export type Pessoa = {
+  id: string;
+  nome: string;
+  email: string;
+  papel: "candidata" | "empresa";
+  empresaSlug?: string;
 };
 
 export type Estado = {
@@ -34,6 +45,7 @@ export type Candidatura = {
   vagaId: string;
   nome: string;
   email: string;
-  habilidades: Habilidade[];
+  habilidades: string[];
+  pessoaId?: string;
   enviadaEm: string;
 };
