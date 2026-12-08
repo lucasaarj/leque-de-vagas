@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { salvarEmpresa } from "./acoes";
+import { salvarEmpresa } from "../acoes";
 import BotaoDeEnviar from "@/components/BotaoDeEnviar";
 import { ESTADO_INICIAL } from "@/lib/tipos";
 import type { Empresa } from "@/lib/tipos";

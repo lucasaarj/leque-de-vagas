@@ -4,6 +4,7 @@ import { buscarVaga } from "@/lib/api";
 import BotaoCopiarLink from "@/components/BotaoCopiarLink";
 import DescricaoDaVaga from "@/components/DescricaoDaVaga";
 import FormularioDeCandidatura from "@/components/FormularioDeCandidatura";
+import { prisma } from "@/lib/prisma";
 
 export default async function PaginaDaVaga({
   params,
@@ -13,6 +14,7 @@ export default async function PaginaDaVaga({
   const { id } = await params;
   const vaga = await buscarVaga(id);
   if (!vaga) notFound();
+  const total = await prisma.candidatura.count({ where: { vagaId: id } });
 
   return (
     <article>
@@ -30,6 +32,7 @@ export default async function PaginaDaVaga({
       <Link href={`/empresas/${vaga.empresaSlug}`}>ver a empresa</Link>
 
       <h2>Candidatar-se</h2>
+      <p>{total} candidaturas</p>
       <FormularioDeCandidatura vaga={vaga} />
     </article>
   );

@@ -1,19 +1,7 @@
-import type { Vaga, Empresa, Candidatura } from "@/lib/tipos";
+import type { Vaga, Empresa } from "@/lib/tipos";
+import { prisma } from "@/lib/prisma";
 
 const FONTE = "https://raw.githubusercontent.com/lucasaarj/leque-de-vagas/main/dados";
-
-// ─── O DEPÓSITO ────────────────────────────────────────────────────────
-// A memória do PROCESSO. Some quando o servidor reinicia, e no site
-// publicado cada instância tem a sua. Isso não é gambiarra escondida: é a
-// peça que falta, e ela tem data — AULA 06, banco de dados.
-//
-// O que importa hoje é que ela mora AQUI, atrás das mesmas funções que o
-// resto do projeto já chama. Na aula 06, estas linhas viram um insert e
-// nenhuma ação, nenhum formulário e nenhuma página fica sabendo.
-const criadas: Vaga[] = [];
-const arquivadas = new Set<string>();
-const candidaturas: Candidatura[] = [];
-const editadas = new Map<string, Empresa>();
 
 // ─── LEITURA ───────────────────────────────────────────────────────────
 // A função da aula 04 troca de nome e vira privada: ela é só a metade
@@ -34,15 +22,34 @@ async function buscarEmpresasPublicadas(): Promise<Empresa[]> {
   return resposta.json();
 }
 
+async function idsVagasPersistidas(): Promise<Set<string>> {
+  const vagas = await prisma.vaga.findMany({ select: { id: true } });
+  return new Set(vagas.map((vaga) => vaga.id));
+}
+
 // O NOME NÃO MUDA. Toda página do projeto chama esta função desde a aula
 // 04 — a listagem, o detalhe, o generateStaticParams, os números. Mudar o
 // que ela faz por dentro sem mudar a assinatura é exatamente a compra que
 // o lib/api.ts fez naquela semana, sendo usada agora.
 export async function listarVagas(): Promise<Vaga[]> {
-  const publicadas = await buscarVagasPublicadas();
+  const [publicadas, criadas, persistidas] = await Promise.all([
+    buscarVagasPublicadas(),
+    prisma.vaga.findMany({
+      where: { arquivada: false },
+      orderBy: { criadaEm: "desc" },
+    }),
+    idsVagasPersistidas(),
+  ]);
+  return [...criadas, ...publicadas.filter((vaga) => !persistidas.has(vaga.id))];
+}
 
-  return [...criadas, ...publicadas]
-    .filter((vaga) => !arquivadas.has(vaga.id));   // frente 4
+export async function contarVagas(): Promise<number> {
+  const [publicadas, criadas, persistidas] = await Promise.all([
+    buscarVagasPublicadas(),
+    prisma.vaga.count({ where: { arquivada: false } }),
+    idsVagasPersistidas(),
+  ]);
+  return criadas + publicadas.filter((vaga) => !persistidas.has(vaga.id)).length;
 }
 
 export async function buscarVaga(id: string): Promise<Vaga | undefined> {
@@ -50,37 +57,35 @@ export async function buscarVaga(id: string): Promise<Vaga | undefined> {
   return vagas.find((vaga) => vaga.id === id);
 }
 
-// Mesma ideia do lado das empresas, e a frente 2 depende dela: sem esta
-// linha o guardarEmpresa grava num Map que ninguém lê, e a edição
-// "funciona" sem nunca aparecer na tela. Escrita sem leitura do outro
-// lado é o bug mais silencioso da semana.
 export async function listarEmpresas(): Promise<Empresa[]> {
-  const publicadas = await buscarEmpresasPublicadas();   // o fetch da aula 04
-  return publicadas.map((e) => editadas.get(e.slug) ?? e);
+  const [publicadas, editadas] = await Promise.all([
+    buscarEmpresasPublicadas(),
+    prisma.empresa.findMany(),
+  ]);
+  const porSlug = new Map(editadas.map((empresa) => [empresa.slug, empresa]));
+  const slugsPublicados = new Set(publicadas.map((empresa) => empresa.slug));
+
+  return [
+    ...publicadas.map((empresa) => porSlug.get(empresa.slug) ?? empresa),
+    ...editadas.filter((empresa) => !slugsPublicados.has(empresa.slug)),
+  ];
 }
 
 export async function buscarEmpresa(slug: string): Promise<Empresa | undefined> {
-  const empresas = await listarEmpresas();
-  return empresas.find((empresa) => empresa.slug === slug);
+  // 1. o que foi editado pelo site tem prioridade
+  const editada = await prisma.empresa.findUnique({ where: { slug } });
+  if (editada) return editada;
+
+  // 2. senão, vale a publicada pelo time
+  const publicadas = await listarEmpresas();
+  return publicadas.find((empresa) => empresa.slug === slug);
 }
 
 // ─── ESCRITA ───────────────────────────────────────────────────────────
-// Nenhuma delas é `async`, porque escrever em memória não espera nada.
-// Pôr `async` agora "para já ficar parecido com banco" é adivinhar o
-// futuro; na aula 06 o TypeScript aponta cada chamada que passa a
-// precisar de await, e o conserto leva cinco minutos.
-export function guardarVaga(vaga: Vaga) {
-  criadas.unshift(vaga);        // no começo: a mais nova aparece primeiro
-}
-
-export function arquivarVaga(id: string) {
-  arquivadas.add(id);
-}
-
-export function guardarCandidatura(candidatura: Candidatura) {
-  candidaturas.push(candidatura);
-}
-
-export function guardarEmpresa(empresa: Empresa) {
-  editadas.set(empresa.slug, empresa);
+export async function guardarVaga(vaga: Vaga) {
+  await prisma.vaga.upsert({
+    where: { id: vaga.id },
+    update: {},
+    create: vaga,
+  });
 }

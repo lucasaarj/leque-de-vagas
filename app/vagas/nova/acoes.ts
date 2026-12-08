@@ -44,7 +44,7 @@ export async function criarVaga(
     id: crypto.randomUUID(),
     empresa: empresa.nome,
   };
-  guardarVaga(vaga);
+  await guardarVaga(vaga);
 
   // 4. AVISE O CACHE. Sem esta linha a vaga existe e a listagem não
   //    mostra — porque na aula 04 vocês mandaram, por escrito, que ela
@@ -54,5 +54,5 @@ export async function criarVaga(
   // 5. SAIA. O redirect é a ÚLTIMA linha, e fora de qualquer try/catch —
   //    ele funciona lançando um erro de controle que o Next intercepta, e
   //    um catch em volta engole o redirecionamento em silêncio.
-  redirect(`/vagas/${vaga.id}`);
+  redirect("/vagas/" + vaga.id);
 }
