@@ -1,91 +1,92 @@
-import type { Vaga, Empresa } from "@/lib/tipos";
-import { prisma } from "@/lib/prisma";
+import type { Vaga, Empresa, Candidatura, Pessoa } from "@/lib/tipos";
 
-const FONTE = "https://raw.githubusercontent.com/lucasaarj/leque-de-vagas/main/dados";
+const API = "/api/leque-de-vagas/equipe/leque-de-vagas";
 
-// ─── LEITURA ───────────────────────────────────────────────────────────
-// A função da aula 04 troca de nome e vira privada: ela é só a metade
-// "publicada" da lista, e ninguém de fora deveria pedir só ela.
-async function buscarVagasPublicadas(): Promise<Vaga[]> {
-  const resposta = await fetch(`${FONTE}/vagas.json`, {
-    next: { revalidate: 60, tags: ["vagas"] },   // a etiqueta da aula 04
+export type Gravou<T> =
+  | { ok: true; dado: T }
+  | { ok: false; status: number; erros: Record<string, string>; mensagem: string };
+
+async function ler<T>(caminho: string, etiqueta: string): Promise<T | undefined> {
+  const resposta = await fetch(`${API}${caminho}`, {
+    next: { revalidate: 60, tags: [etiqueta] },
   });
-  if (!resposta.ok) throw new Error(`vagas.json respondeu ${resposta.status}`);
+
+  if (resposta.status === 404) return undefined;
+  if (!resposta.ok) {
+    throw new Error(`GET ${caminho} respondeu ${resposta.status}`);
+  }
+
   return resposta.json();
 }
 
-async function buscarEmpresasPublicadas(): Promise<Empresa[]> {
-  const resposta = await fetch(`${FONTE}/empresas.json`, {
-    next: { revalidate: 3600, tags: ["empresas"] },
+async function gravar<T>(
+  metodo: string,
+  caminho: string,
+  corpo?: unknown,
+): Promise<Gravou<T>> {
+  const resposta = await fetch(`${API}${caminho}`, {
+    method: metodo,
+    headers: { "Content-Type": "application/json" },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
   });
-  if (!resposta.ok) throw new Error(`empresas.json respondeu ${resposta.status}`);
-  return resposta.json();
+
+  if (resposta.status >= 500) {
+    throw new Error(`${metodo} ${caminho} respondeu ${resposta.status}`);
+  }
+
+  if (resposta.status === 204) {
+    return { ok: true, dado: null as T };
+  }
+
+  const lido = await resposta.json();
+
+  if (resposta.ok) {
+    return { ok: true, dado: lido };
+  }
+
+  return {
+    ok: false,
+    status: resposta.status,
+    erros: lido.campos ?? {},
+    mensagem: lido.erro ?? "Não foi possível concluir a operação.",
+  };
 }
 
-async function idsVagasPersistidas(): Promise<Set<string>> {
-  const vagas = await prisma.vaga.findMany({ select: { id: true } });
-  return new Set(vagas.map((vaga) => vaga.id));
-}
-
-// O NOME NÃO MUDA. Toda página do projeto chama esta função desde a aula
-// 04 — a listagem, o detalhe, o generateStaticParams, os números. Mudar o
-// que ela faz por dentro sem mudar a assinatura é exatamente a compra que
-// o lib/api.ts fez naquela semana, sendo usada agora.
 export async function listarVagas(): Promise<Vaga[]> {
-  const [publicadas, criadas, persistidas] = await Promise.all([
-    buscarVagasPublicadas(),
-    prisma.vaga.findMany({
-      where: { arquivada: false },
-      orderBy: { criadaEm: "desc" },
-    }),
-    idsVagasPersistidas(),
-  ]);
-  return [...criadas, ...publicadas.filter((vaga) => !persistidas.has(vaga.id))];
+  return (await ler<Vaga[]>("/vagas", "vagas")) ?? [];
 }
 
 export async function contarVagas(): Promise<number> {
-  const [publicadas, criadas, persistidas] = await Promise.all([
-    buscarVagasPublicadas(),
-    prisma.vaga.count({ where: { arquivada: false } }),
-    idsVagasPersistidas(),
-  ]);
-  return criadas + publicadas.filter((vaga) => !persistidas.has(vaga.id)).length;
+  const numeros = await ler<{ total: number }>("/numeros", "vagas");
+  return numeros?.total ?? 0;
 }
 
 export async function buscarVaga(id: string): Promise<Vaga | undefined> {
-  const vagas = await listarVagas();
-  return vagas.find((vaga) => vaga.id === id);
+  return ler<Vaga>(`/vagas/${id}`, "vagas");
 }
 
 export async function listarEmpresas(): Promise<Empresa[]> {
-  const [publicadas, editadas] = await Promise.all([
-    buscarEmpresasPublicadas(),
-    prisma.empresa.findMany(),
-  ]);
-  const porSlug = new Map(editadas.map((empresa) => [empresa.slug, empresa]));
-  const slugsPublicados = new Set(publicadas.map((empresa) => empresa.slug));
-
-  return [
-    ...publicadas.map((empresa) => porSlug.get(empresa.slug) ?? empresa),
-    ...editadas.filter((empresa) => !slugsPublicados.has(empresa.slug)),
-  ];
+  return (await ler<Empresa[]>("/empresas", "empresas")) ?? [];
 }
 
 export async function buscarEmpresa(slug: string): Promise<Empresa | undefined> {
-  // 1. o que foi editado pelo site tem prioridade
-  const editada = await prisma.empresa.findUnique({ where: { slug } });
-  if (editada) return editada;
-
-  // 2. senão, vale a publicada pelo time
-  const publicadas = await listarEmpresas();
-  return publicadas.find((empresa) => empresa.slug === slug);
+  return ler<Empresa>(`/empresas/${slug}`, "empresas");
 }
 
-// ─── ESCRITA ───────────────────────────────────────────────────────────
-export async function guardarVaga(vaga: Vaga) {
-  await prisma.vaga.upsert({
-    where: { id: vaga.id },
-    update: {},
-    create: vaga,
-  });
+export async function guardarVaga(vaga: Vaga): Promise<Gravou<Vaga>> {
+  const { id: _id, empresa: _empresa, publicadaEm: _publicadaEm, arquivada: _arquivada, ...dados } = vaga;
+  return gravar<Vaga>("POST", "/vagas", dados);
+}
+
+export async function buscarPessoa(id: string): Promise<Pessoa | undefined> {
+  const resposta = await fetch(`${API}/pessoas/${id}`, { cache: "no-store" });
+  if (resposta.status === 404) return undefined;
+  if (!resposta.ok) {
+    throw new Error(`GET /pessoas/${id} respondeu ${resposta.status}`);
+  }
+  return resposta.json();
+}
+
+export async function listarCandidaturasDaVaga(vagaId: string): Promise<Candidatura[]> {
+  return (await ler<Candidatura[]>(`/vagas/${vagaId}/candidaturas`, "vagas")) ?? [];
 }
