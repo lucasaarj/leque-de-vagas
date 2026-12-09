@@ -118,7 +118,9 @@ a { color: inherit; }
 
 .formulario { display: grid; gap: 12px; margin-top: 8px; }
 .formulario label { display: grid; gap: 4px; font-size: 14px; color: #a1a1aa; }
-.formulario input {
+.formulario input,
+.formulario select,
+.formulario textarea {
   padding: 10px 12px;
   border: 1px solid #27272a;
   border-radius: 10px;

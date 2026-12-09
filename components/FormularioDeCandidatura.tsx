@@ -1,99 +1,69 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState } from "react";
+import { enviarCandidatura } from "@/app/vagas/[id]/acoes";
+import BotaoDeEnviar from "@/components/BotaoDeEnviar";
+import { ESTADO_INICIAL, HABILIDADES } from "@/lib/tipos";
+import type { Vaga } from "@/lib/tipos";
 
-export default function FormularioDeCandidatura({
-  tituloDaVaga,
-}: {
-  tituloDaVaga: string;
-}) {
-  const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
-  const [rascunho, setRascunho] = useState("");
-  const [habilidades, setHabilidades] = useState<string[]>([]);
-  const [enviada, setEnviada] = useState(false);
-  const emailParece = email.includes("@") && email.includes(".");
-  const podeEnviar = nome.trim() !== "" && emailParece && habilidades.length > 0;
+export default function FormularioDeCandidatura({ vaga }: { vaga: Vaga }) {
+  const [estado, acaoDoForm] = useActionState(enviarCandidatura, ESTADO_INICIAL);
 
-  function adicionar() {
-    const nova = rascunho.trim();
-    if (nova === "" || habilidades.includes(nova)) return;
-    setHabilidades([...habilidades, nova]); 
-    setRascunho("");
-  }
-
-  if (enviada) {
+  // A tela de sucesso da aula 03 continua existindo. O que mudou é quem
+  // a liga: era um useState local, agora é o ok que veio do servidor.
+  if (estado.ok) {
     return (
-      <div className="ok">
-        <h3>Candidatura registrada ✓</h3>
+      <div className="ok" role="status">
+        <h3>Candidatura enviada</h3>
         <p>
-          {nome}, guardamos a sua candidatura para <strong>{tituloDaVaga}</strong> com{" "}
-          {habilidades.length} habilidade(s).
+          Sua candidatura para {vaga.empresa} foi registrada neste protótipo;
+          ela ainda não foi enviada à empresa.
         </p>
-        {/* Voltar significa desligar este estado: os outros quatro continuam lá. */}
-        <button type="button" onClick={() => setEnviada(false)}>
-          corrigir alguma coisa
-        </button>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setEnviada(true);
-      }}
-    >
+    <form action={acaoDoForm} className="formulario">
+      {/* Campo escondido: a ação precisa saber de QUAL vaga é. Aqui um
+          hidden serve — trocá-lo só faz a pessoa se candidatar a outra
+          vaga pública, que é uma coisa que ela já podia fazer clicando. */}
+      <input type="hidden" name="vagaId" value={vaga.id} />
+
+      {/* Sem value, sem onChange, sem useState: o campo voltou a ser NÃO
+          CONTROLADO, e é o <form> que sabe o que tem dentro dele. */}
       <label>
-        Nome
-        {/* value + onChange andam JUNTOS. Só o value prende o campo. */}
-        <input value={nome} onChange={(e) => setNome(e.target.value)} />
+        Nome completo
+        <input name="nome" defaultValue={estado.valores.nome} />
       </label>
+      {estado.erros.nome && <p className="erro">{estado.erros.nome}</p>}
 
       <label>
         E-mail
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input name="email" type="email" defaultValue={estado.valores.email} />
       </label>
-      {/* o aviso só aparece depois que a pessoa começou a digitar */}
-      {email !== "" && !emailParece && <p className="erro">Isso não parece um e-mail.</p>}
+      {estado.erros.email && <p className="erro">{estado.erros.email}</p>}
 
-      <label>
-        Habilidades
-        <input
-          value={rascunho}
-          onChange={(e) => setRascunho(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              adicionar();
-            }
-          }}
-        />
-      </label>
-      <button type="button" onClick={adicionar}>
-        adicionar
-      </button>
-
-      <ul className="chips">
-        {habilidades.map((h) => (
-          <li key={h}>
+      {/* A LISTA. Vários checkboxes com o MESMO name — do outro lado,
+          dados.getAll("habilidades"). É a forma que funciona sem JS. */}
+      <fieldset>
+        <legend>Habilidades</legend>
+        {HABILIDADES.map((h) => (
+          <label key={h}>
+            <input
+              type="checkbox"
+              name="habilidades"
+              value={h}
+              defaultChecked={estado.valores.habilidades?.split(",").includes(h)}
+            />{" "}
             {h}
-            <button
-              type="button"
-              aria-label={`remover ${h}`}
-              onClick={() => setHabilidades(habilidades.filter((x) => x !== h))}
-            >
-              ×
-            </button>
-          </li>
+          </label>
         ))}
-      </ul>
+      </fieldset>
+      {estado.erros.habilidades && <p className="erro">{estado.erros.habilidades}</p>}
+      {estado.mensagem && <p className="erro" role="status">{estado.mensagem}</p>}
 
-      {/* disabled sai de podeEnviar, que é conta. Não há useState de botão. */}
-      <button type="submit" disabled={!podeEnviar}>
-        Enviar candidatura
-      </button>
+      <BotaoDeEnviar>Enviar candidatura</BotaoDeEnviar>
     </form>
   );
 }

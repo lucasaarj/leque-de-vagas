@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { listarVagas } from "@/lib/api";
 import MuralDeVagas from "@/components/MuralDeVagas";
 import NumerosDoCatalogo from "@/components/NumerosDoCatalogo";
@@ -10,6 +11,7 @@ export default function PaginaDeVagas() {
   return (
     <>
       <h1>Vagas</h1>                          {/* chega em ~0 ms */}
+      <p><Link href="/vagas/nova">Publicar uma vaga</Link></p>
 
       <Suspense fallback={<NumerosEsqueleto />}>
         <NumerosDoCatalogo />                {/* chega quando ficar pronto */}

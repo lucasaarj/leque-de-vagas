@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { vagas } from "@/data/vagas";
+import { buscarVaga } from "@/lib/api";
 import BotaoCopiarLink from "@/components/BotaoCopiarLink";
 import DescricaoDaVaga from "@/components/DescricaoDaVaga";
 import FormularioDeCandidatura from "@/components/FormularioDeCandidatura";
@@ -11,7 +11,7 @@ export default async function PaginaDaVaga({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const vaga = vagas.find((v) => v.id === id);
+  const vaga = await buscarVaga(id);
   if (!vaga) notFound();
 
   return (
@@ -30,7 +30,7 @@ export default async function PaginaDaVaga({
       <Link href={`/empresas/${vaga.empresaSlug}`}>ver a empresa</Link>
 
       <h2>Candidatar-se</h2>
-      <FormularioDeCandidatura tituloDaVaga={vaga.titulo} />
+      <FormularioDeCandidatura vaga={vaga} />
     </article>
   );
 }
