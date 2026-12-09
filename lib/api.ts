@@ -89,3 +89,13 @@ export async function guardarVaga(vaga: Vaga) {
     create: vaga,
   });
 }
+
+export async function buscarNumeros(): Promise<Numeros> {
+  const numeros = await ler<Numeros>("/numeros", "vagas");
+  if (!numeros) throw new Error("GET /numeros respondeu 404");
+  return numeros;
+}
+
+export async function arquivarVaga(id: string) {
+  return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, { arquivada: true });
+}
