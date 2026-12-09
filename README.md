@@ -3,7 +3,7 @@
 Mural acadêmico de vagas de entrada em tecnologia para quem está migrando de carreira. Empresas publicam oportunidades; candidatas encontram vagas que aceitam iniciantes e podem se candidatar pelo site. Projeto do curso Introdução ao Next.js, de NickDev.
 
 - **Repositório:** [lucasaarj/leque-de-vagas](https://github.com/lucasaarj/leque-de-vagas)
-- **Site:** pendente de publicação na Vercel. O projeto ainda não aparece na conta Vercel conectada; vamos preencher este link depois da criação e da primeira implantação.
+- **Site:** [leque-de-vagas-sepia.vercel.app](https://leque-de-vagas-sepia.vercel.app) (o deploy da branch `modulo_11` está sendo validado antes da atualização da `main`).
 - **Dados:** API do Leque de Vagas, equipe `leque-de-vagas` · [documentação](https://aulas.umlequedetecnologia.com.br/api/leque-de-vagas/docs)
 
 ## A equipe
@@ -17,7 +17,7 @@ Mural acadêmico de vagas de entrada em tecnologia para quem está migrando de c
 
 ## Rodar na sua máquina
 
-Precisa de Node.js 20 ou mais novo. Os dados vêm da API compartilhada; não é necessário configurar banco local.
+Precisa de Node.js 20.9 ou mais novo para desenvolvimento local. A Vercel está configurada para construir com Node.js 26.x. Os dados vêm da API compartilhada; não é necessário configurar banco local.
 
 ```bash
 npm ci
