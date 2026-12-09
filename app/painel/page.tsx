@@ -1,3 +1,5 @@
+import BotaoDeApagar from "@/components/BotaoDeApagar";
+import { apagar, arquivar } from "../vagas/acoes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -5,7 +7,6 @@ import BotaoDeEnviar from "@/components/BotaoDeEnviar";
 import { listarCandidaturasDe, listarVagasDoAutor, buscarEmpresa } from "@/lib/api";
 import { usuarioAtual } from "@/lib/sessao";
 import { sair } from "./acoes";
-import { arquivar } from "@/app/vagas/acoes";
 
 export const metadata: Metadata = { title: "Minha área · Leque de Vagas" };
 
@@ -33,10 +34,31 @@ async function PainelDaEmpresa({ quem }: { quem: NonNullable<Awaited<ReturnType<
       {vagas.length === 0 ? <p>Nenhuma vaga publicada por você. <Link href="/vagas/nova">Publicar a primeira</Link></p> : (
         <ul className="grid list-none gap-3 p-0">
           {vagas.map((vaga) => (
-            <li key={vaga.id} className="grid gap-3 rounded-xl border border-borda bg-superficie p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-              <Link href={`/vagas/${vaga.id}`}>{vaga.titulo}<span className="mt-1 block text-sm text-suave">{vaga._count.candidaturas} candidatura(s) · {vaga.arquivada ? "Arquivada" : "Aberta"}</span></Link>
-              {!vaga.arquivada && <form action={arquivar}><input type="hidden" name="id" value={vaga.id} /><BotaoDeEnviar variante="perigo" enviando="Arquivando…">Arquivar</BotaoDeEnviar></form>}
+            <li
+              key={vaga.id}
+              className="grid gap-3 rounded-xl border border-borda bg-superficie p-4 sm:grid-cols-[1fr_auto] sm:items-center"
+          >
+            <Link href={`/vagas/${vaga.id}`}>{vaga.titulo}</Link>
+
+            <div className="flex flex-wrap gap-2">
+                <form action={arquivar}>
+                  <input type="hidden" name="id" value={vaga.id} />
+                  <BotaoDeEnviar variante="perigo" enviando="Arquivando…">
+                    Arquivar
+                  </BotaoDeEnviar>
+                </form>
+
+
+                <BotaoDeApagar
+                  acao={apagar.bind(null, vaga.id)}
+                  pergunta="Tem certeza de que deseja apagar esta vaga? Essa ação não pode ser desfeita."
+                  enviando="Apagando…"
+                >
+                  Apagar
+                </BotaoDeApagar>
+              </div>
             </li>
+  
           ))}
         </ul>
       )}

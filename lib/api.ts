@@ -56,30 +56,15 @@ export async function buscarVaga(id: string): Promise<Vaga | undefined> {
   const vagas = await listarVagas();
   return vagas.find((vaga) => vaga.id === id);
 }
-
+///////////////////////////////////////////////////////////////////////
 export async function listarEmpresas(): Promise<Empresa[]> {
-  const [publicadas, editadas] = await Promise.all([
-    buscarEmpresasPublicadas(),
-    prisma.empresa.findMany(),
-  ]);
-  const porSlug = new Map(editadas.map((empresa) => [empresa.slug, empresa]));
-  const slugsPublicados = new Set(publicadas.map((empresa) => empresa.slug));
-
-  return [
-    ...publicadas.map((empresa) => porSlug.get(empresa.slug) ?? empresa),
-    ...editadas.filter((empresa) => !slugsPublicados.has(empresa.slug)),
-  ];
+  return (await ler<Empresa[]>("/empresas", "empresas")) ?? [];
 }
-
+////////////////////////////////////////////////////////////////////////
 export async function buscarEmpresa(slug: string): Promise<Empresa | undefined> {
-  // 1. o que foi editado pelo site tem prioridade
-  const editada = await prisma.empresa.findUnique({ where: { slug } });
-  if (editada) return editada;
-
-  // 2. senão, vale a publicada pelo time
-  const publicadas = await listarEmpresas();
-  return publicadas.find((empresa) => empresa.slug === slug);
+  return ler<Empresa>(`/empresas/${encodeURIComponent(slug)}`, "empresas");
 }
+////////////////////////////////////////////////////////////////////////
 
 export async function buscarPessoaPorEmail(email: string) {
   return prisma.pessoa.findUnique({ where: { email } });
@@ -97,15 +82,11 @@ export async function guardarPessoa(pessoa: {
 }) {
   return prisma.pessoa.create({ data: pessoa });
 }
-
-export async function listarVagasDoAutor(autorId: string) {
-  return prisma.vaga.findMany({
-    where: { autorId },
-    orderBy: { criadaEm: "desc" },
-    include: { _count: { select: { candidaturas: true } } },
-  });
+///////////////////////////////////////////////////
+export async function listarVagasDoAutor(autorId: string): Promise<Vaga[]> {
+  return (await ler<Vaga[]>(`/vagas?autor=${encodeURIComponent(autorId)}`, "vagas")) ?? [];
 }
-
+/////////////////////////////////////////////////
 export async function listarCandidaturasDe(pessoaId: string) {
   return prisma.candidatura.findMany({
     where: { pessoaId },
@@ -118,3 +99,8 @@ export async function listarCandidaturasDe(pessoaId: string) {
 export async function guardarVaga(vaga: Vaga, autorId: string | null) {
   await prisma.vaga.create({ data: { ...vaga, autorId } });
 }
+//////////////////////////////////////////////////////////////////////
+export async function guardarEmpresa(slug: string, empresa: Omit<Empresa, "slug">) {
+  return gravar<Empresa>("PUT", `/empresas/${encodeURIComponent(slug)}`, empresa);
+}
+///////////////////////////////////////////////////////////////////////
