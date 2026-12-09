@@ -5,5 +5,5 @@ export default function LayoutInstitucional({
 }: {
   children: React.ReactNode;
 }) {
-  return <article className="texto-legal">{children}</article>;
+  return <article className="mx-auto max-w-prose">{children}</article>;
 }

@@ -81,11 +81,40 @@ export async function buscarEmpresa(slug: string): Promise<Empresa | undefined> 
   return publicadas.find((empresa) => empresa.slug === slug);
 }
 
-// ─── ESCRITA ───────────────────────────────────────────────────────────
-export async function guardarVaga(vaga: Vaga) {
-  await prisma.vaga.upsert({
-    where: { id: vaga.id },
-    update: {},
-    create: vaga,
+export async function buscarPessoaPorEmail(email: string) {
+  return prisma.pessoa.findUnique({ where: { email } });
+}
+
+export async function emailJaTemConta(email: string) {
+  return Boolean(await prisma.pessoa.findUnique({ where: { email }, select: { id: true } }));
+}
+
+export async function guardarPessoa(pessoa: {
+  nome: string;
+  email: string;
+  senhaHash: string;
+  papel: "candidata" | "empresa";
+}) {
+  return prisma.pessoa.create({ data: pessoa });
+}
+
+export async function listarVagasDoAutor(autorId: string) {
+  return prisma.vaga.findMany({
+    where: { autorId },
+    orderBy: { criadaEm: "desc" },
+    include: { _count: { select: { candidaturas: true } } },
   });
+}
+
+export async function listarCandidaturasDe(pessoaId: string) {
+  return prisma.candidatura.findMany({
+    where: { pessoaId },
+    orderBy: { criadaEm: "desc" },
+    include: { vaga: true },
+  });
+}
+
+// ─── ESCRITA ───────────────────────────────────────────────────────────
+export async function guardarVaga(vaga: Vaga, autorId: string | null) {
+  await prisma.vaga.create({ data: { ...vaga, autorId } });
 }

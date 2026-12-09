@@ -8,7 +8,7 @@ export default async function NumerosDoCatalogo() {
   const iniciantes = vagas.filter((vaga) => vaga.aceitaIniciante).length;
 
   return (
-    <p className="numeros">
+    <p className="py-2 text-sm text-suave">
       <strong>{total}</strong> vagas ·{" "}
       <strong>{iniciantes}</strong> aceitam quem está começando
     </p>

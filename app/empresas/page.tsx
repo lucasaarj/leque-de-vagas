@@ -16,17 +16,17 @@ export default async function Empresas() {
     <section>
       <h1>Empresas</h1>
 
-      <ul className="lista">
+      <ul className="grid list-none gap-3 p-0 sm:grid-cols-2">
         {empresas.map((empresa) => {
           const quantas = vagas.filter(
             (vaga) => vaga.empresaSlug === empresa.slug,
           ).length;
 
           return (
-            <li key={empresa.slug}>
+            <li key={empresa.slug} className="rounded-xl border border-borda bg-superficie p-4">
               <Link href={`/empresas/${empresa.slug}`}>
                 {empresa.nome}
-                <span>
+                <span className="mt-1 block text-sm text-suave">
                   {quantas === 1 ? "1 vaga aberta" : `${quantas} vagas abertas`}
                 </span>
               </Link>

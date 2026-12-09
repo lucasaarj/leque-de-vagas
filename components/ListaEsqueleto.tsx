@@ -3,10 +3,10 @@
 // bastam -- ninguém olha o esqueleto tempo suficiente para contar.
 export default function ListaEsqueleto() {
   return (
-    <div className="lista esqueleto" aria-hidden="true">
-      <div className="cartao-esqueleto" />
-      <div className="cartao-esqueleto" />
-      <div className="cartao-esqueleto" />
+    <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
+      <div className="h-18 rounded-xl bg-superficie motion-safe:animate-pulse" />
+      <div className="h-18 rounded-xl bg-superficie motion-safe:animate-pulse" />
+      <div className="h-18 rounded-xl bg-superficie motion-safe:animate-pulse" />
     </div>
   );
 }

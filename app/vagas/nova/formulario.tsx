@@ -1,85 +1,47 @@
-"use client";   // useActionState é hook: exige cliente
+"use client";
 
-import { useActionState } from "react";   // REACT (era react-dom antes do 19)
+import { useActionState } from "react";
 import { criarVaga } from "./acoes";
-import BotaoDeEnviar from "@/components/BotaoDeEnviar";   // da frente 3
+import BotaoDeEnviar from "@/components/BotaoDeEnviar";
+import Campo from "@/components/ui/Campo";
+import CampoTexto from "@/components/ui/CampoTexto";
 import { ESTADO_INICIAL } from "@/lib/tipos";
-import type { Empresa } from "@/lib/tipos";
 
-export default function FormularioDeVaga({ empresas }: { empresas: Empresa[] }) {
-  // estado    → o que a ação devolveu (erros, valores, mensagem)
-  // acaoDoForm → é ISTO que vai no action=, e não a criarVaga
-  // pendente  → true enquanto a ação está rodando
-  const [estado, acaoDoForm] = useActionState(criarVaga, ESTADO_INICIAL);
+const AREAS = ["Front-end", "Back-end", "Dados", "Mobile", "QA", "Design", "Suporte", "Tecnologia", "Produto", "Infraestrutura", "Gestão"];
+const SENIORIDADES = ["Estágio", "Júnior", "Pleno", "Sênior"];
 
+export default function FormularioDeVaga() {
+  const [estado, acao] = useActionState(criarVaga, ESTADO_INICIAL);
   return (
-    <form action={acaoDoForm} className="formulario">
-      <label>
-        Título
-        {/* defaultValue, e NÃO value: com Server Actions o campo volta
-            a ser não controlado. `value` sem `onChange` trava o campo. */}
-        <input name="titulo" defaultValue={estado.valores.titulo} />
-      </label>
-      {estado.erros.titulo && <p className="erro">{estado.erros.titulo}</p>}
+    <form action={acao} className="grid max-w-2xl gap-4" noValidate>
+      <Campo rotulo="Título" name="titulo" defaultValue={estado.valores.titulo} erro={estado.erros.titulo} />
 
-      <label>
-        Empresa
-        {/* <select>, e não campo de texto: assim ninguém digita um slug
-            que não existe. A validação do passo 2 da ação continua sendo
-            necessária — mas agora ela é a rede, não a porta. */}
-        <select name="empresaSlug" defaultValue={estado.valores.empresaSlug ?? ""}>
-          <option value="">Escolha…</option>
-          {empresas.map((e) => (
-            <option key={e.slug} value={e.slug}>{e.nome}</option>
-          ))}
+      <div className="grid gap-1">
+        <label htmlFor="area" className="text-sm text-suave">Área</label>
+        <select id="area" name="area" defaultValue={estado.valores.area ?? ""} aria-invalid={estado.erros.area ? true : undefined} aria-describedby={estado.erros.area ? "area-erro" : undefined} className="aria-[invalid=true]:border-erro">
+          <option value="">Escolha uma área</option>
+          {AREAS.map((area) => <option key={area}>{area}</option>)}
         </select>
-      </label>
-      {estado.erros.empresaSlug && <p className="erro">{estado.erros.empresaSlug}</p>}
+        {estado.erros.area && <p id="area-erro" className="m-0 text-sm text-erro">{estado.erros.area}</p>}
+      </div>
 
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          name="aceitaIniciante"
-          defaultChecked={estado.valores.aceitaIniciante === "on"}
-        />
+      <div className="grid gap-1">
+        <label htmlFor="senioridade" className="text-sm text-suave">Senioridade</label>
+        <select id="senioridade" name="senioridade" defaultValue={estado.valores.senioridade ?? ""} aria-invalid={estado.erros.senioridade ? true : undefined} aria-describedby={estado.erros.senioridade ? "senioridade-erro" : undefined} className="aria-[invalid=true]:border-erro">
+          <option value="">Escolha uma senioridade</option>
+          {SENIORIDADES.map((senioridade) => <option key={senioridade}>{senioridade}</option>)}
+        </select>
+        {estado.erros.senioridade && <p id="senioridade-erro" className="m-0 text-sm text-erro">{estado.erros.senioridade}</p>}
+      </div>
+
+      <Campo rotulo="Local" name="local" defaultValue={estado.valores.local} erro={estado.erros.local} />
+      <CampoTexto rotulo="Descrição" name="descricao" rows={6} defaultValue={estado.valores.descricao} erro={estado.erros.descricao} />
+      <label className="flex items-center gap-2 text-sm text-suave">
+        <input type="checkbox" name="aceitaIniciante" defaultChecked={estado.valores.aceitaIniciante === "on"} className="size-4 accent-foco" />
         Aceita quem está começando
       </label>
-
-      <label>
-        Área
-        <select name="area" defaultValue={estado.valores.area ?? ""}>
-          <option value="">Escolha…</option>
-          {["Front-end", "Back-end", "Dados", "Mobile", "QA", "Design", "Suporte", "Tecnologia", "Produto", "Infraestrutura", "Gestão"].map((area) => (
-            <option key={area} value={area}>{area}</option>
-          ))}
-        </select>
-      </label>
-      {estado.erros.area && <p className="erro">{estado.erros.area}</p>}
-
-      <label>
-        Senioridade
-        <select name="senioridade" defaultValue={estado.valores.senioridade ?? ""}>
-          <option value="">Escolha…</option>
-          {["Estágio", "Júnior", "Pleno", "Sênior"].map((senioridade) => (
-            <option key={senioridade} value={senioridade}>{senioridade}</option>
-          ))}
-        </select>
-      </label>
-      {estado.erros.senioridade && <p className="erro">{estado.erros.senioridade}</p>}
-
-      <label>
-        Local
-        <input name="local" defaultValue={estado.valores.local} />
-      </label>
-      {estado.erros.local && <p className="erro">{estado.erros.local}</p>}
-
-      <label>
-        Descrição
-        <textarea name="descricao" defaultValue={estado.valores.descricao} rows={6} />
-      </label>
-      {estado.erros.descricao && <p className="erro">{estado.erros.descricao}</p>}
-
-      <BotaoDeEnviar>Publicar vaga</BotaoDeEnviar>
+      <BotaoDeEnviar enviando="Publicando…">Publicar vaga</BotaoDeEnviar>
+      {estado.mensagem && <p role="alert" className="m-0 text-sm text-erro">{estado.mensagem}</p>}
     </form>
   );
 }

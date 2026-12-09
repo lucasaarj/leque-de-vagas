@@ -6,8 +6,8 @@ export default function LayoutVagas({
   children: React.ReactNode;
 }) {
   return (
-    <section className="area-vagas">
-      <p className="secao">Vagas abertas</p>
+    <section>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-suave">Vagas abertas</p>
       {children}
     </section>
   );

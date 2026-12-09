@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
     // Diz ao Turbopack que a raiz do projeto é ESTA pasta. Sem isso, se você
     // tiver um package.json solto na pasta do usuário, ele reclama.
     root: path.resolve(import.meta.dirname),
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+      },
+    },
   },
 };
 

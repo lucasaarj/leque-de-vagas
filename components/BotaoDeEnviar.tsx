@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";   // react-DOM. O useActionState é do react.
+import Botao from "@/components/ui/Botao";
 
 // A REGRA QUE FAZ ESTE HOOK MENTIR: ele lê o <form> que está ACIMA dele
 // na árvore. Chamado no mesmo componente que RENDERIZA o <form>, devolve
@@ -9,15 +10,17 @@ import { useFormStatus } from "react-dom";   // react-DOM. O useActionState é d
 export default function BotaoDeEnviar({
   children,
   enviando = "Enviando…",
+  variante = "primario",
 }: {
   children: React.ReactNode;
   enviando?: string;
+  variante?: "primario" | "secundario" | "perigo";
 }) {
   const { pending } = useFormStatus();
 
   return (
-    <button type="submit" className="botao" disabled={pending}>
+    <Botao type="submit" variante={variante} disabled={pending}>
       {pending ? enviando : children}
-    </button>
+    </Botao>
   );
 }

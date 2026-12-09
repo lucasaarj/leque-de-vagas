@@ -2,24 +2,21 @@
               // dele no navegador para conseguir se recuperar do erro.
 
 export default function ErroDaVaga({
-  error,
-  reset,
+  retry,
 }: {
-  error: Error;
-  reset: () => void;   // o Next passa esta função. Ela tenta renderizar de novo.
+  error: unknown;
+  retry: () => void;
 }) {
   return (
-    <div className="erro">
-      <h2>Não conseguimos carregar esta vaga</h2>
+    <div className="rounded-xl border border-borda p-6">
+      <h1>Não conseguimos carregar esta vaga</h1>
 
       {/* Português de gente. NÃO mostre error.message para quem usa o site:
           "fetch failed" não ajuda ninguém e ainda assusta. */}
       <p>A conexão com a nossa fonte de dados falhou. Isso costuma ser
          momentâneo.</p>
 
-      <button type="button" onClick={() => reset()}>
-        Tentar de novo
-      </button>
+      <button type="button" onClick={() => retry()} className="rounded-lg border border-borda px-4 py-2">Tentar de novo</button>
     </div>
   );
 }

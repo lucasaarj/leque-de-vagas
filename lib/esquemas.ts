@@ -3,8 +3,7 @@ import { HABILIDADES } from "@/lib/tipos";
 
 // ─── FRENTE 1 ──────────────────────────────────────────────────────────
 export const EsquemaDaVaga = z.object({
-  titulo:      z.string().min(5, "O título precisa de pelo menos 5 letras."),
-  empresaSlug: z.string().min(1, "Escolha a empresa."),
+  titulo:      z.string().trim().min(5, "O título precisa de pelo menos 5 letras.").max(120, "O título passou de 120 caracteres."),
   area:        z.string().min(1, "Escolha a área."),
   senioridade: z.string().min(1, "Escolha a senioridade."),
   local:       z.string().min(1, "Diga onde é: remoto, híbrido ou a cidade."),
@@ -34,10 +33,19 @@ export const EsquemaDaEmpresa = z.object({
 // ─── FRENTE 3 ──────────────────────────────────────────────────────────
 export const EsquemaDaCandidatura = z.object({
   vagaId: z.string().min(1),
-  nome:   z.string().min(3, "Diga o seu nome completo."),
-  email:  z.string().email("Esse e-mail não parece válido."),
   habilidades: z.array(z.enum(HABILIDADES))
     .min(1, "Escolha ao menos uma habilidade."),
+});
+
+export const EsquemaDoLogin = z.object({
+  email: z.email("Esse e-mail não parece válido.").trim().toLowerCase(),
+  senha: z.string().min(1, "Digite a senha."),
+});
+
+export const EsquemaDoCadastro = z.object({
+  nome: z.string().trim().min(3, "Diga seu nome completo."),
+  email: z.email("Esse e-mail não parece válido.").trim().toLowerCase(),
+  senha: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres.").max(72, "A senha passou de 72 caracteres."),
 });
 
 // ─── FRENTE 4 ──────────────────────────────────────────────────────────

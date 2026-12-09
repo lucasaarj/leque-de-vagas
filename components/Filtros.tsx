@@ -12,20 +12,23 @@ export default function Filtros({
   areas: string[];
 }) {
   return (
-    <div className="filtros">
+    <div className="grid gap-4 py-4">
+      <label htmlFor="busca-vagas" className="sr-only">Buscar vagas por título ou empresa</label>
       <input
+        id="busca-vagas"
         type="search"
         placeholder="Buscar por título ou empresa"
         value={busca}
         onChange={(e) => aoMudarBusca(e.target.value)}
       />
 
-      <div className="chips">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por área">
         {areas.map((nome) => (
           <button
             key={nome}
             type="button"
-            className={nome === area ? "chip ativo" : "chip"}
+            aria-pressed={nome === area}
+            className="rounded-full border border-borda px-3 py-1.5 text-sm text-suave aria-pressed:border-principal aria-pressed:text-principal"
             onClick={() => aoMudarArea(nome)}
           >
             {nome}

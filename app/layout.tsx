@@ -17,9 +17,12 @@ export default function RootLayout({
     // lang="pt-BR" importa: o leitor de tela usa para escolher a voz
     <html lang="pt-BR">
       <body>
+        <a href="#conteudo" className="sr-only z-50 rounded-lg bg-fundo p-3 font-medium text-principal focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+          Pular para o conteúdo
+        </a>
         <Cabecalho />
-        <main className="conteudo">{children}</main>
-        <footer className="rodape">Leque de Vagas · 2026</footer>
+        <main id="conteudo" className="mx-auto w-full max-w-5xl px-4 py-8">{children}</main>
+        <footer className="border-t border-borda px-4 py-5 text-sm text-suave">Leque de Vagas · 2026</footer>
       </body>
     </html>
   );
