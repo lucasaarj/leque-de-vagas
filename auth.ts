@@ -1,7 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
+import { conferirLogin } from "@/lib/api";
 import { EsquemaDoLogin } from "@/lib/esquemas";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -14,14 +13,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const parsed = EsquemaDoLogin.safeParse(credentials);
         if (!parsed.success) return null;
 
-        const pessoa = await prisma.pessoa.findUnique({
-          where: { email: parsed.data.email },
-        });
-        if (!pessoa || !(await bcrypt.compare(parsed.data.senha, pessoa.senhaHash))) {
-          return null;
-        }
-
-        return { id: pessoa.id };
+        const resultado = await conferirLogin(parsed.data.email, parsed.data.senha);
+        if (!resultado.ok) return null;
+        return { id: resultado.dado.id };
       },
     }),
   ],

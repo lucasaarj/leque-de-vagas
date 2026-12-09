@@ -74,7 +74,7 @@ async function PainelDaCandidata({ quem }: { quem: NonNullable<Awaited<ReturnTyp
       {candidaturas.length === 0 ? <p>Nenhuma ainda. <Link href="/vagas">Ver as vagas</Link></p> : (
         <ul className="grid list-none gap-3 p-0">
           {candidaturas.map((candidatura) => (
-            <li key={candidatura.id} className="rounded-xl border border-borda bg-superficie p-4"><Link href={`/vagas/${candidatura.vaga.id}`}>{candidatura.vaga.titulo}<span className="mt-1 block text-sm text-suave">{candidatura.vaga.empresa} · enviada em {candidatura.criadaEm.toLocaleDateString("pt-BR")}</span></Link></li>
+            <li key={candidatura.id} className="rounded-xl border border-borda bg-superficie p-4"><Link href={`/vagas/${candidatura.vaga.id}`}>{candidatura.vaga.titulo}<span className="mt-1 block text-sm text-suave">{candidatura.vaga.empresa} · enviada em {new Date(candidatura.enviadaEm).toLocaleDateString("pt-BR")}</span></Link></li>
           ))}
         </ul>
       )}
