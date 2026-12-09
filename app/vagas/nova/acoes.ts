@@ -1,10 +1,12 @@
 "use server";   // PRIMEIRA linha do arquivo. Antes de qualquer import.
 
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { EsquemaDaVaga } from "@/lib/esquemas";
 import { porCampo, valoresDe } from "@/lib/formulario";
-import { guardarVaga, buscarEmpresa } from "@/lib/api";
+import { guardarVaga } from "@/lib/api";
+import { usuarioAtual } from "@/lib/sessao";
+import { podePublicar } from "@/lib/permissoes";
 import type { Estado } from "@/lib/tipos";
 
 // DOIS parâmetros. Com useActionState o Next chama a ação com o estado
@@ -15,6 +17,10 @@ export async function criarVaga(
   dados: FormData,
 ): Promise<Estado> {
   const valores = valoresDe(dados);
+  const quem = await usuarioAtual();
+  if (!podePublicar(quem)) {
+    return { ok: false, erros: {}, valores, mensagem: "Só quem publica por uma empresa pode abrir vaga." };
+  }
 
   // 1. DESCONFIE. Primeira instrução da ação, sempre. Nada do que chegou
   //    aqui passou pelo seu formulário: este POST pode ter sido montado
@@ -25,34 +31,13 @@ export async function criarVaga(
     return { ok: false, erros: porCampo(analise.error), valores };
   }
 
-  // 2. AS REGRAS QUE O ZOD NÃO SABE. O esquema garante que o slug é um
-  //    texto não vazio; ele não tem como saber se essa empresa existe.
-  const empresa = await buscarEmpresa(analise.data.empresaSlug);
-  if (!empresa) {
-    return {
-      ok: false,
-      erros: { empresaSlug: "Essa empresa não está cadastrada." },
-      valores,
-    };
-  }
+  const gravou = await guardarVaga({ ...analise.data, empresaSlug: quem.empresaSlug, autorId: quem.id });
+  if (!gravou.ok) return { ok: false, erros: gravou.erros, valores, mensagem: gravou.mensagem };
 
-  // 3. FAÇA O TRABALHO. O id nasce AQUI, no servidor — nunca vindo do
-  //    formulário. Um id de fora deixaria quem manda o POST escolher
-  //    sobrescrever a vaga de outra pessoa.
-  const vaga = {
-    ...analise.data,
-    id: crypto.randomUUID(),
-    empresa: empresa.nome,
-  };
-  await guardarVaga(vaga);
-
-  // 4. AVISE O CACHE. Sem esta linha a vaga existe e a listagem não
-  //    mostra — porque na aula 04 vocês mandaram, por escrito, que ela
-  //    não fosse buscar de novo antes de 60 segundos.
-  revalidatePath("/vagas");
+  updateTag("vagas");
 
   // 5. SAIA. O redirect é a ÚLTIMA linha, e fora de qualquer try/catch —
   //    ele funciona lançando um erro de controle que o Next intercepta, e
   //    um catch em volta engole o redirecionamento em silêncio.
-  redirect("/vagas/" + vaga.id);
+  redirect("/vagas/" + gravou.dado.id);
 }

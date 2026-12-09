@@ -2,24 +2,30 @@
   "name": "lequedevagas-web",
   "version": "0.1.0",
   "private": true,
-  "description": "Leque de Vagas — projeto de referencia do curso Introducao ao Next.js (NickDev), no estado da aula 03.",
+  "description": "Leque de Vagas — mural acadêmico de oportunidades em tecnologia para pessoas em transição de carreira.",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
+    "lint": "eslint .",
     "start": "next start"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "@tailwindcss/postcss": "^4.3.5",
+    "bcryptjs": "^3.0.3",
     "next": "^16.3.0",
+    "next-auth": "^5.0.0-beta.32",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
+    "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/turbopack": "^4.3.5",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "prisma": "^6.19.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^5"
   }
 }

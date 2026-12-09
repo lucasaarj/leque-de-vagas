@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buscarVaga } from "@/lib/api";
+import { buscarVaga, contarCandidaturas, listarVagas } from "@/lib/api";
 import BotaoCopiarLink from "@/components/BotaoCopiarLink";
 import DescricaoDaVaga from "@/components/DescricaoDaVaga";
 import FormularioDeCandidatura from "@/components/FormularioDeCandidatura";
-import { prisma } from "@/lib/prisma";
+
+export async function generateStaticParams() {
+  const vagas = await listarVagas();
+  return vagas.map((vaga) => ({ id: vaga.id }));
+}
 
 export default async function PaginaDaVaga({
   params,
@@ -14,13 +18,13 @@ export default async function PaginaDaVaga({
   const { id } = await params;
   const vaga = await buscarVaga(id);
   if (!vaga) notFound();
-  const total = await prisma.candidatura.count({ where: { vagaId: id } });
+  const total = await contarCandidaturas(id);
 
   return (
-    <article>
+    <article className="grid gap-4">
       {/* Título e ficha: vêm prontos do servidor. Não mudam depois. */}
       <h1>{vaga.titulo}</h1>
-      <p>
+      <p className="text-sm text-suave">
         {vaga.empresa} · {vaga.area} · {vaga.senioridade} · {vaga.local}
       </p>
 
@@ -31,9 +35,11 @@ export default async function PaginaDaVaga({
 
       <Link href={`/empresas/${vaga.empresaSlug}`}>ver a empresa</Link>
 
-      <h2>Candidatar-se</h2>
-      <p>{total} candidaturas</p>
+      <section aria-labelledby="candidatar-se">
+      <h2 id="candidatar-se">Candidatar-se</h2>
+      <p className="text-sm text-suave">{total} candidaturas</p>
       <FormularioDeCandidatura vaga={vaga} />
+      </section>
     </article>
   );
 }

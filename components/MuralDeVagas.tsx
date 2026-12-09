@@ -1,50 +1,31 @@
-"use client";
-
-import { useState } from "react";
 import Filtros from "./Filtros";
 import CardDeVaga from "./CardDeVaga";
 import type { Vaga } from "@/lib/tipos";
 
-export default function MuralDeVagas({ vagas }: { vagas: Vaga[] }) {
-  const [busca, setBusca] = useState("");
-  const [area, setArea] = useState("Todas");
-  const areas = ["Todas", ...new Set(vagas.map((v) => v.area))];
+type FiltrosAtivos = { busca: string; area: string; senioridade: string; iniciante: string };
 
-  const visiveis = vagas.filter((vaga) => {
-    const termo = busca.toLowerCase();
-    const bateBusca =
-      vaga.titulo.toLowerCase().includes(termo) ||
-      vaga.empresa.toLowerCase().includes(termo);
-    const bateArea = area === "Todas" || vaga.area === area;
-    return bateBusca && bateArea;
-  });
-
-  const aceitamIniciante = visiveis.filter((v) => v.aceitaIniciante).length;
-
+export default function MuralDeVagas({
+  vagas,
+  filtros,
+  areas,
+  senioridades,
+}: {
+  vagas: Vaga[];
+  filtros: FiltrosAtivos;
+  areas: string[];
+  senioridades: string[];
+}) {
   return (
     <section>
-      {/* O dado desce por prop (busca, area) e o aviso sobe por função. */}
-      <Filtros
-        busca={busca}
-        aoMudarBusca={setBusca}
-        area={area}
-        aoMudarArea={setArea}
-        areas={areas}
-      />
-
-      <p className="numeros">
-        <strong>{visiveis.length}</strong> de {vagas.length} vagas ·{" "}
-        <strong>{aceitamIniciante}</strong> aceitam quem está começando
+      <Filtros filtros={filtros} areas={areas} senioridades={senioridades} />
+      <p className="py-2 text-sm text-suave" aria-live="polite">
+        <strong>{vagas.length}</strong> vagas encontradas
       </p>
-
-      {/* A lista vazia é um estado da tela, não um esquecimento. */}
-      {visiveis.length === 0 ? (
-        <p>Nenhuma vaga com esse filtro. Tente outra palavra.</p>
+      {vagas.length === 0 ? (
+        <p>Nenhuma vaga com esses filtros. Tente outra combinação.</p>
       ) : (
-        <ul className="lista">
-          {visiveis.map((vaga) => (
-            <CardDeVaga key={vaga.id} vaga={vaga} />
-          ))}
+        <ul className="grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
+          {vagas.map((vaga) => <CardDeVaga key={vaga.id} vaga={vaga} />)}
         </ul>
       )}
     </section>

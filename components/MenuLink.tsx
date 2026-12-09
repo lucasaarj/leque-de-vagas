@@ -17,7 +17,7 @@ export default function MenuLink({
   return (
     <Link
       href={href}
-      className={ativo ? "menu-link ativo" : "menu-link"}
+      className="rounded-sm text-suave no-underline hover:text-principal aria-[current=page]:font-semibold aria-[current=page]:text-principal"
       // aria-current avisa o leitor de tela qual é a página atual
       aria-current={ativo ? "page" : undefined}
     >

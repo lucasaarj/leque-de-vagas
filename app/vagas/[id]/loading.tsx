@@ -7,11 +7,11 @@ export default function Carregando() {
     // Um "Carregando..." de uma linha no lugar de um bloco de 300px faz a
     // página inteira pular quando o dado chega — e o dedo de quem já ia
     // clicar acerta outra coisa.
-    <div className="esqueleto" aria-busy="true">
-      <div className="barra titulo" />
-      <div className="barra" />
-      <div className="barra" />
-      <div className="barra curta" />
+    <div className="grid gap-3" aria-busy="true" aria-hidden="true">
+      <div className="h-8 w-3/5 rounded-md bg-superficie motion-safe:animate-pulse" />
+      <div className="h-4 rounded-md bg-superficie motion-safe:animate-pulse" />
+      <div className="h-4 rounded-md bg-superficie motion-safe:animate-pulse" />
+      <div className="h-4 w-1/3 rounded-md bg-superficie motion-safe:animate-pulse" />
     </div>
   );
 }
