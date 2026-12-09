@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { listarEmpresas, buscarEmpresa, listarVagas } from "@/lib/api";
+import { buscarEmpresa, listarVagasDaEmpresa } from "@/lib/api";
 import AbasDaEmpresa from "@/components/AbasDaEmpresa";
 
 type Props = { params: Promise<{ slug: string }> };
-
-// A pasta é [slug], então a chave é `slug`. Mesma regra da frente 1.
-export async function generateStaticParams() {
-  const empresas = await listarEmpresas();
-  return empresas.map((empresa) => ({ slug: empresa.slug }));
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -30,15 +24,10 @@ export default async function PaginaDaEmpresa({ params }: Props) {
   // atrás da outra — o dobro do tempo, de graça.
   const [empresa, vagas] = await Promise.all([
     buscarEmpresa(slug),
-    listarVagas(),
+    listarVagasDaEmpresa(slug),
   ]);
 
   if (!empresa) notFound();
-
-  // O filtro acontece no SERVIDOR. O componente de cliente recebe só o que
-  // vai mostrar — mandar as 32 vagas para o navegador filtrar 3 é pagar
-  // banda por dado que ninguém vai ver.
-  const vagasDaEmpresa = vagas.filter((vaga) => vaga.empresaSlug === empresa.slug);
 
   return (
     <section>
@@ -46,7 +35,7 @@ export default async function PaginaDaEmpresa({ params }: Props) {
 
       {/* AbasDaEmpresa continua cliente, continua com useState("sobre").
           A aula 03 fica inteira de pé: só a origem dos dados mudou. */}
-      <AbasDaEmpresa empresa={empresa.nome} sobre={empresa.sobre} vagas={vagasDaEmpresa} />
+      <AbasDaEmpresa empresa={empresa.nome} sobre={empresa.sobre} vagas={vagas} />
     </section>
   );
 }

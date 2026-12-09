@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listarEmpresas, listarVagas } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+
 // Rota sem [param] não precisa de função: o título não depende de dado.
 // Um objeto exportado basta, e ele substitui o title do layout nesta rota.
 export const metadata: Metadata = {
