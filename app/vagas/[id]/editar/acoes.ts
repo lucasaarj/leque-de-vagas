@@ -28,8 +28,7 @@ export async function editarVaga(id: string, _anterior: Estado, dados: FormData)
   redirect(`/vagas/${vaga.id}`);
 }
 
-export async function apagar(id: string, _anterior: Estado): Promise<Estado> {
-  void _anterior;
+export async function apagar(id: string): Promise<Estado> {
   const [quem, vaga] = await Promise.all([usuarioAtual(), buscarVaga(id)]);
   if (!vaga || !podeEditarVaga(quem, vaga)) {
     return { ok: false, erros: {}, valores: {}, mensagem: "Só quem publicou esta vaga pode apagar." };

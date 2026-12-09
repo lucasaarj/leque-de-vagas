@@ -1,29 +1,39 @@
-# Leque de Vagas
+# Leque de Vagas · equipe leque-de-vagas
 
-Mural acadêmico de oportunidades em tecnologia para pessoas em transição de carreira. O projeto acompanha o curso de Introdução ao Next.js e, neste estado, inclui as aulas até o módulo 8: autenticação e autorização no módulo 7, Tailwind CSS 4 e melhorias de acessibilidade no módulo 8.
+Mural acadêmico de vagas de entrada em tecnologia para quem está migrando de carreira. Empresas publicam oportunidades; candidatas encontram vagas que aceitam iniciantes e podem se candidatar pelo site. Projeto do curso Introdução ao Next.js, de NickDev.
 
-## Rodar localmente
+- **Repositório:** [lucasaarj/leque-de-vagas](https://github.com/lucasaarj/leque-de-vagas)
+- **Site:** pendente de publicação na Vercel. O projeto ainda não aparece na conta Vercel conectada; vamos preencher este link depois da criação e da primeira implantação.
+- **Dados:** API do Leque de Vagas, equipe `leque-de-vagas` · [documentação](https://aulas.umlequedetecnologia.com.br/api/leque-de-vagas/docs)
 
-Requisitos: Node.js 20 ou superior.
+## A equipe
+
+| Pessoa | Frente | O que acompanha |
+| --- | --- | --- |
+| Lucas Gomes | 1 · Vaga | Publicação, edição, arquivamento e exclusão de vagas |
+| José Maria | 2 · Empresa | Páginas e perfil da empresa, painel empresarial |
+| Rafael Almeida | 3 · Pessoa e candidatura | Cadastro, entrada, candidatura e conta |
+| Matheus Padilha | 4 · Busca e números | Mural, filtros, contagens, arquivamento e desistência |
+
+## Rodar na sua máquina
+
+Precisa de Node.js 20 ou mais novo. Os dados vêm da API compartilhada; não é necessário configurar banco local.
 
 ```bash
 npm ci
-npx prisma migrate dev
-npx prisma db seed
+cp .env.example .env.local
 npm run dev
 ```
 
-O site abre em `http://localhost:3000`. O Prisma usa SQLite local (`DATABASE_URL="file:./dev.db"`). O `AUTH_SECRET` deve ficar no `.env.local` e também ser configurado como variável privada na Vercel. Gere um valor local com:
+Abra `http://localhost:3000`. Gere um valor para `AUTH_SECRET` com o comando abaixo e coloque-o em `.env.local`:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-O `.env`, `.env.local` e os arquivos SQLite estão ignorados pelo Git.
+Esse segredo não deve ser enviado ao Git. Na Vercel, ele deve ser configurado como variável privada do projeto.
 
-### Contas de demonstração
-
-O seed cria três contas com a senha `leque1234`:
+Para conferir os fluxos com as contas de exemplo da API, a senha é `leque1234`:
 
 | E-mail | Papel | Empresa |
 | --- | --- | --- |
@@ -31,40 +41,42 @@ O seed cria três contas com a senha `leque1234`:
 | `bruno@exemplo.com` | Empresa | Nuvem Rosa |
 | `carla@exemplo.com` | Candidata | — |
 
-## Verificações
+Também é possível criar uma conta candidata em `/cadastro`.
+
+## Regras de acesso
+
+As verificações compartilhadas ficam em `lib/permissoes.ts`. As páginas usam essas regras para mostrar as ações disponíveis; cada Server Action volta a conferir a sessão e a autorização antes de chamar a API.
+
+- Visitantes podem buscar e filtrar vagas abertas, ver detalhes e páginas de empresas.
+- Só uma conta de empresa publica vagas, sempre vinculadas à empresa da sessão.
+- Só quem publicou pode editar, arquivar, desarquivar ou apagar a própria vaga.
+- O cadastro cria uma candidata. Só candidatas enviam candidatura, com nome e e-mail vindos da sessão.
+- Cada candidata vê e desiste das próprias candidaturas. A conta é apagada pela sessão; se ainda houver vagas publicadas, a API recusa a exclusão.
+- Cada conta empresarial edita o perfil da própria empresa.
+
+## Decisões
+
+1. Mantivemos um `FormularioDeVaga` compartilhado entre publicar e editar. Na edição, o identificador fica preso à Server Action com `.bind`; o texto vai por `PUT`, enquanto arquivar e desarquivar usam `PATCH`.
+2. O slug da empresa vem da rota e fica preso à ação. Ele não é um campo editável, porque liga o perfil às vagas da empresa.
+3. A API confere credenciais e grava as contas. O site guarda a sessão, não a senha; nas candidaturas, identidade e contato são obtidos da sessão, não do formulário.
+4. Busca e filtros ficam nos `searchParams`, para que a URL possa ser compartilhada. As contagens vêm do endpoint `/numeros` da API e as ações atualizam as etiquetas de cache correspondentes.
+5. As páginas de detalhe das vagas são geradas com `generateStaticParams`; `updateTag` invalida os dados depois de uma alteração, e os ids que surgirem depois do build continuam podendo ser renderizados sob demanda.
+
+## O que quebrou no caminho
+
+Depois que as telas passaram a usar a API compartilhada, o repositório ainda mantinha dependências, arquivos e instruções de banco local. Isso deixava a instalação e o README desalinhados com o caminho real dos dados. Nesta etapa, removemos essa configuração antiga e passamos a documentar apenas a API.
+
+## O que ficou de fora
+
+O projeto não inclui etapas de processo seletivo, mensagens, envio de currículo ou pagamentos. Também não adicionamos testes automatizados, CI, performance ou SEO técnico, que não fazem parte da avaliação desta etapa.
+
+## Conferir antes da entrega
 
 ```bash
-npm run build
 npm run lint
+npm run build
+git ls-files | grep -i env
+git log --all --oneline -- .env .env.local
 ```
 
-## Design do projeto
-
-Os nomes dos tokens ficam no `@theme` de `app/globals.css`. Os valores são alternados por `prefers-color-scheme`, sem leitura de cookies.
-
-| Token | Claro | Escuro | Uso |
-| --- | --- | --- | --- |
-| `fundo` | `#ffffff` | `#09090b` | Fundo da página |
-| `superficie` | `#f4f4f5` | `#18181b` | Campos e cartões |
-| `borda` | `#e4e4e7` | `#27272a` | Separadores e contornos decorativos |
-| `borda-campo` | `#71717a` | `#71717a` | Contorno de campos |
-| `principal` | `#18181b` | `#fafafa` | Texto e ação principal |
-| `suave` | `#52525b` | `#a1a1aa` | Texto auxiliar |
-| `sucesso` | `#166534` | `#bbf7d0` | Texto de sucesso |
-| `sucesso-fundo` | `#dcfce7` | `#14532d` | Fundo de sucesso |
-| `erro` | `#be123c` | `#fda4af` | Erros |
-| `foco` | `#6d28d9` | `#a78bfa` | Indicador de foco e seleção |
-
-## Permissões
-
-A matriz de autorização está em [PERMISSOES.md](./PERMISSOES.md), e as verificações usadas pelas páginas e Server Actions ficam em `lib/permissoes.ts`.
-
-## Informações da equipe e publicação
-
-- Integrantes e a frente de cada pessoa: **preencher pela equipe**.
-- Link da versão publicada na Vercel: **preencher pela equipe**.
-- Decisões e pontos em aberto: **escrever em conjunto com as palavras da equipe**.
-
-## Estado de integração
-
-A aplicação usa a API compartilhada da equipe `leque-de-vagas`; a documentação fica em [Manual da API do Leque de Vagas](https://aulas.umlequedetecnologia.com.br/api/leque-de-vagas/docs). O pacote e os arquivos do Prisma permanecem no repositório nesta etapa, mas as páginas e ações dos módulos 9 e 10 usam a API, sem consultar esse banco local.
+O histórico não deve conter `.env` ou `.env.local`, e o único arquivo de ambiente versionado é `.env.example`, sem valores secretos. A validação final das regras precisa ser feita no link publicado, usando visitante, candidata, empresa e tentativas de alterar ids pelo DevTools.

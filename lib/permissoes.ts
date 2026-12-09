@@ -17,7 +17,7 @@ export function podeEditarVaga(quem: Quem | null, vaga: { autorId: string | null
 }
 
 export function podeDesistir(quem: Quem | null, candidatura: { pessoaId?: string | null }) {
-  return quem !== null && candidatura.pessoaId === quem.id;
+  return quem?.papel === "candidata" && candidatura.pessoaId === quem.id;
 }
 
 export function podeArquivar(quem: Quem | null, vaga: { autorId: string | null }) {

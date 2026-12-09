@@ -11,8 +11,7 @@ export async function sair() {
   await signOut({ redirectTo: "/" });
 }
 
-export async function apagarConta(estadoAnterior: Estado): Promise<Estado> {
-  void estadoAnterior;
+export async function apagarConta(): Promise<Estado> {
   const quem = await usuarioAtual();
   if (!quem) return { ok: false, erros: {}, valores: {}, mensagem: "Entre para apagar sua conta." };
 
@@ -23,8 +22,7 @@ export async function apagarConta(estadoAnterior: Estado): Promise<Estado> {
   return signOut({ redirectTo: "/" }) as Promise<Estado>;
 }
 
-export async function desistir(id: string, estadoAnterior: Estado): Promise<Estado> {
-  void estadoAnterior;
+export async function desistir(id: string): Promise<Estado> {
   const [quem, candidatura] = await Promise.all([usuarioAtual(), buscarCandidatura(id)]);
   if (!candidatura || !podeDesistir(quem, candidatura)) {
     return { ok: false, erros: {}, valores: {}, mensagem: "Só quem se candidatou pode desistir." };

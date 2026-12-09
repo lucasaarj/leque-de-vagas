@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buscarVaga, contarCandidaturas } from "@/lib/api";
+import { buscarVaga, contarCandidaturas, listarVagas } from "@/lib/api";
 import BotaoCopiarLink from "@/components/BotaoCopiarLink";
 import DescricaoDaVaga from "@/components/DescricaoDaVaga";
 import FormularioDeCandidatura from "@/components/FormularioDeCandidatura";
+
+export async function generateStaticParams() {
+  const vagas = await listarVagas();
+  return vagas.map((vaga) => ({ id: vaga.id }));
+}
 
 export default async function PaginaDaVaga({
   params,

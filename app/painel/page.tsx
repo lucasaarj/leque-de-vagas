@@ -1,4 +1,5 @@
 import BotaoDeApagar from "@/components/BotaoDeApagar";
+import FormularioDeAcaoDeVaga from "@/components/FormularioDeAcaoDeVaga";
 import { arquivar, desarquivar } from "../vagas/acoes";
 import { apagar as apagarVagaDefinitivamente } from "@/app/vagas/[id]/editar/acoes";
 import type { Metadata } from "next";
@@ -53,12 +54,13 @@ async function PainelDaEmpresa({ quem }: { quem: NonNullable<Awaited<ReturnType<
             </div>
 
             <div className="flex flex-wrap gap-2">
-                <form action={arquivar}>
-                  <input type="hidden" name="id" value={vaga.id} />
-                  <BotaoDeEnviar variante="perigo" enviando="Arquivando…">
-                    Arquivar
-                  </BotaoDeEnviar>
-                </form>
+                <FormularioDeAcaoDeVaga
+                  acao={arquivar}
+                  id={vaga.id}
+                  texto="Arquivar"
+                  enviando="Arquivando…"
+                  variante="perigo"
+                />
 
 
                 <BotaoDeApagar
@@ -81,10 +83,12 @@ async function PainelDaEmpresa({ quem }: { quem: NonNullable<Awaited<ReturnType<
             {arquivadas.map((vaga) => (
               <li key={vaga.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-borda bg-superficie p-4">
                 <span>{vaga.titulo}</span>
-                <form action={desarquivar}>
-                  <input type="hidden" name="id" value={vaga.id} />
-                  <BotaoDeEnviar enviando="Desarquivando…">Desarquivar</BotaoDeEnviar>
-                </form>
+                <FormularioDeAcaoDeVaga
+                  acao={desarquivar}
+                  id={vaga.id}
+                  texto="Desarquivar"
+                  enviando="Desarquivando…"
+                />
               </li>
             ))}
           </ul>
