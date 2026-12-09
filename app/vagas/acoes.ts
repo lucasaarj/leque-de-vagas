@@ -1,8 +1,8 @@
 
 "use server";
 
-import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
+import { arquivarVaga, buscarVaga } from "@/lib/api";
 import { EsquemaDeArquivar } from "@/lib/esquemas";
 import { usuarioAtual } from "@/lib/sessao";
 import { podeArquivar } from "@/lib/permissoes";
@@ -13,6 +13,8 @@ export async function apagar(
   estadoAnterior: Estado,
   dados: FormData,
 ): Promise<Estado> {
+  void estadoAnterior;
+  void dados;
   const analise = EsquemaDeArquivar.safeParse({ id });
   const quem = await usuarioAtual();
 
@@ -43,17 +45,10 @@ export async function arquivar(dados: FormData) {
   if (!analise.success) return;
 
   const quem = await usuarioAtual();
-  const existente = await prisma.vaga.findUnique({
-    where: { id: analise.data.id },
-  });
-
+  const existente = await buscarVaga(analise.data.id);
   if (!existente || existente.arquivada || !podeArquivar(quem, existente)) return;
 
-  await prisma.vaga.update({
-    where: { id: analise.data.id },
-    data: { arquivada: true },
-  });
-
-  revalidatePath("/vagas");
-  revalidatePath("/painel");
+  const gravou = await arquivarVaga(existente.id);
+  if (!gravou.ok) return;
+  updateTag("vagas");
 }

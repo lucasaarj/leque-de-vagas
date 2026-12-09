@@ -1,13 +1,22 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { listarVagas } from "@/lib/api";
+import { buscarNumeros, listarVagas } from "@/lib/api";
 import MuralDeVagas from "@/components/MuralDeVagas";
 import NumerosDoCatalogo from "@/components/NumerosDoCatalogo";
 import NumerosEsqueleto from "@/components/NumerosEsqueleto";
 import ListaEsqueleto from "@/components/ListaEsqueleto";
 
 
-export default function PaginaDeVagas() {
+type Filtros = { busca: string; area: string; senioridade: string; iniciante: string };
+
+export default async function PaginaDeVagas({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = await searchParams;
+  const filtros: Filtros = {
+    busca: typeof query.busca === "string" ? query.busca : "",
+    area: typeof query.area === "string" ? query.area : "",
+    senioridade: typeof query.senioridade === "string" ? query.senioridade : "",
+    iniciante: query.iniciante === "true" || query.iniciante === "false" ? query.iniciante : "",
+  };
   return (
     <>
       <h1>Vagas</h1>                          {/* chega em ~0 ms */}
@@ -18,14 +27,14 @@ export default function PaginaDeVagas() {
       </Suspense>
 
       <Suspense fallback={<ListaEsqueleto />}>
-        <ListagemDeVagas />                  {/* async, busca sozinho */}
+        <ListagemDeVagas filtros={filtros} /> {/* async, busca sozinho */}
       </Suspense>
     </>
   );
 }
 
 // O componente que embrulha o mural da aula 03. Ele busca, o mural filtra.
-async function ListagemDeVagas() {
-  const vagas = await listarVagas();
-  return <MuralDeVagas vagas={vagas} />;
+async function ListagemDeVagas({ filtros }: { filtros: Filtros }) {
+  const [vagas, numeros] = await Promise.all([listarVagas(filtros), buscarNumeros()]);
+  return <MuralDeVagas vagas={vagas} filtros={filtros} areas={Object.keys(numeros.porArea)} senioridades={Object.keys(numeros.porSenioridade)} />;
 }
