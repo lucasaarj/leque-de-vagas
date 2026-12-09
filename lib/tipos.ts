@@ -37,3 +37,11 @@ export type Candidatura = {
   habilidades: Habilidade[];
   enviadaEm: string;
 };
+
+export type Numeros = {
+  total: number;
+  aceitamIniciante: number;
+  arquivadas: number;
+  porArea: Record<string, number>;
+  porSenioridade: Record<string, number>;
+};

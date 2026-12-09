@@ -14,3 +14,14 @@ export default async function NumerosDoCatalogo() {
     </p>
   );
 }
+
+import { buscarNumeros } from "@/lib/api";
+
+export default async function NumerosDoCatalogo() {
+  const numeros = await buscarNumeros();
+  return (
+    <p className="numeros">
+      {numeros.total} vagas abertas · {numeros.aceitamIniciante} aceitam quem está começando
+    </p>
+  );
+}
