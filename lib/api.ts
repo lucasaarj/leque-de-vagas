@@ -1,106 +1,125 @@
-import type { Vaga, Empresa } from "@/lib/tipos";
-import { prisma } from "@/lib/prisma";
+import type { Candidatura, Empresa, Numeros, Pessoa, Vaga, VagaNova } from "@/lib/tipos";
 
-const FONTE = "https://raw.githubusercontent.com/lucasaarj/leque-de-vagas/main/dados";
+const API = "https://aulas.umlequedetecnologia.com.br/api/leque-de-vagas/equipe/leque-de-vagas";
 
-// ─── LEITURA ───────────────────────────────────────────────────────────
-// A função da aula 04 troca de nome e vira privada: ela é só a metade
-// "publicada" da lista, e ninguém de fora deveria pedir só ela.
-async function buscarVagasPublicadas(): Promise<Vaga[]> {
-  const resposta = await fetch(`${FONTE}/vagas.json`, {
-    next: { revalidate: 60, tags: ["vagas"] },   // a etiqueta da aula 04
+export type FiltrosDeVagas = {
+  busca?: string;
+  area?: string;
+  senioridade?: string;
+  iniciante?: string;
+};
+
+export type Gravou<T> =
+  | { ok: true; dado: T }
+  | { ok: false; status: number; erros: Record<string, string>; mensagem: string };
+
+async function ler<T>(caminho: string, etiqueta: string): Promise<T | undefined> {
+  const resposta = await fetch(`${API}${caminho}`, {
+    next: { revalidate: 60, tags: [etiqueta] },
   });
-  if (!resposta.ok) throw new Error(`vagas.json respondeu ${resposta.status}`);
+  if (resposta.status === 404) return undefined;
+  if (!resposta.ok) throw new Error(`GET ${caminho} respondeu ${resposta.status}`);
   return resposta.json();
 }
 
-async function buscarEmpresasPublicadas(): Promise<Empresa[]> {
-  const resposta = await fetch(`${FONTE}/empresas.json`, {
-    next: { revalidate: 3600, tags: ["empresas"] },
+async function gravar<T>(metodo: string, caminho: string, corpo?: unknown): Promise<Gravou<T>> {
+  const resposta = await fetch(`${API}${caminho}`, {
+    method: metodo,
+    headers: { "Content-Type": "application/json" },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
   });
-  if (!resposta.ok) throw new Error(`empresas.json respondeu ${resposta.status}`);
-  return resposta.json();
+  if (resposta.status >= 500) throw new Error(`${metodo} ${caminho} respondeu ${resposta.status}`);
+  if (resposta.status === 204) return { ok: true, dado: null as T };
+  const lido = await resposta.json();
+  if (resposta.ok) return { ok: true, dado: lido };
+  return {
+    ok: false,
+    status: resposta.status,
+    erros: lido.campos ?? {},
+    mensagem: lido.erro ?? "Não foi possível concluir a operação.",
+  };
 }
 
-async function idsVagasPersistidas(): Promise<Set<string>> {
-  const vagas = await prisma.vaga.findMany({ select: { id: true } });
-  return new Set(vagas.map((vaga) => vaga.id));
-}
-
-// O NOME NÃO MUDA. Toda página do projeto chama esta função desde a aula
-// 04 — a listagem, o detalhe, o generateStaticParams, os números. Mudar o
-// que ela faz por dentro sem mudar a assinatura é exatamente a compra que
-// o lib/api.ts fez naquela semana, sendo usada agora.
-export async function listarVagas(): Promise<Vaga[]> {
-  const [publicadas, criadas, persistidas] = await Promise.all([
-    buscarVagasPublicadas(),
-    prisma.vaga.findMany({
-      where: { arquivada: false },
-      orderBy: { criadaEm: "desc" },
-    }),
-    idsVagasPersistidas(),
-  ]);
-  return [...criadas, ...publicadas.filter((vaga) => !persistidas.has(vaga.id))];
+export async function listarVagas(filtros: FiltrosDeVagas = {}): Promise<Vaga[]> {
+  const parametros = new URLSearchParams();
+  if (filtros.busca) parametros.set("busca", filtros.busca);
+  if (filtros.area) parametros.set("area", filtros.area);
+  if (filtros.senioridade) parametros.set("senioridade", filtros.senioridade);
+  if (filtros.iniciante) parametros.set("iniciante", filtros.iniciante);
+  const query = parametros.size ? `?${parametros.toString()}` : "";
+  return (await ler<Vaga[]>(`/vagas${query}`, "vagas")) ?? [];
 }
 
 export async function contarVagas(): Promise<number> {
-  const [publicadas, criadas, persistidas] = await Promise.all([
-    buscarVagasPublicadas(),
-    prisma.vaga.count({ where: { arquivada: false } }),
-    idsVagasPersistidas(),
-  ]);
-  return criadas + publicadas.filter((vaga) => !persistidas.has(vaga.id)).length;
+  const numeros = await buscarNumeros();
+  return numeros?.total ?? 0;
 }
 
 export async function buscarVaga(id: string): Promise<Vaga | undefined> {
-  const vagas = await listarVagas();
-  return vagas.find((vaga) => vaga.id === id);
+  return ler<Vaga>(`/vagas/${encodeURIComponent(id)}`, "vagas");
 }
-///////////////////////////////////////////////////////////////////////
+
 export async function listarEmpresas(): Promise<Empresa[]> {
   return (await ler<Empresa[]>("/empresas", "empresas")) ?? [];
 }
-////////////////////////////////////////////////////////////////////////
+
 export async function buscarEmpresa(slug: string): Promise<Empresa | undefined> {
   return ler<Empresa>(`/empresas/${encodeURIComponent(slug)}`, "empresas");
 }
-////////////////////////////////////////////////////////////////////////
 
-export async function buscarPessoaPorEmail(email: string) {
-  return prisma.pessoa.findUnique({ where: { email } });
+export async function listarVagasDaEmpresa(slug: string): Promise<Vaga[]> {
+  return (await ler<Vaga[]>(`/empresas/${encodeURIComponent(slug)}/vagas`, "vagas")) ?? [];
 }
 
-export async function emailJaTemConta(email: string) {
-  return Boolean(await prisma.pessoa.findUnique({ where: { email }, select: { id: true } }));
-}
-
-export async function guardarPessoa(pessoa: {
-  nome: string;
-  email: string;
-  senhaHash: string;
-  papel: "candidata" | "empresa";
-}) {
-  return prisma.pessoa.create({ data: pessoa });
-}
-///////////////////////////////////////////////////
 export async function listarVagasDoAutor(autorId: string): Promise<Vaga[]> {
   return (await ler<Vaga[]>(`/vagas?autor=${encodeURIComponent(autorId)}`, "vagas")) ?? [];
 }
-/////////////////////////////////////////////////
-export async function listarCandidaturasDe(pessoaId: string) {
-  return prisma.candidatura.findMany({
-    where: { pessoaId },
-    orderBy: { criadaEm: "desc" },
-    include: { vaga: true },
-  });
+
+export async function buscarPessoa(id: string): Promise<Pessoa | undefined> {
+  const resposta = await fetch(`${API}/pessoas/${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (resposta.status === 404) return undefined;
+  if (!resposta.ok) throw new Error(`GET /pessoas/${id} respondeu ${resposta.status}`);
+  return resposta.json();
 }
 
-// ─── ESCRITA ───────────────────────────────────────────────────────────
-export async function guardarVaga(vaga: Vaga, autorId: string | null) {
-  await prisma.vaga.create({ data: { ...vaga, autorId } });
+export async function conferirLogin(email: string, senha: string): Promise<Gravou<Pessoa>> {
+  return gravar<Pessoa>("POST", "/sessoes", { email, senha });
 }
-//////////////////////////////////////////////////////////////////////
-export async function guardarEmpresa(slug: string, empresa: Omit<Empresa, "slug">) {
+
+export async function guardarPessoa(pessoa: { nome: string; email: string; senha: string }): Promise<Gravou<Pessoa>> {
+  return gravar<Pessoa>("POST", "/pessoas", pessoa);
+}
+
+export async function guardarVaga(vaga: VagaNova & { empresaSlug: string; autorId: string }): Promise<Gravou<Vaga>> {
+  return gravar<Vaga>("POST", "/vagas", vaga);
+}
+
+export async function guardarEmpresa(slug: string, empresa: Omit<Empresa, "slug">): Promise<Gravou<Empresa>> {
   return gravar<Empresa>("PUT", `/empresas/${encodeURIComponent(slug)}`, empresa);
 }
-///////////////////////////////////////////////////////////////////////
+
+export async function guardarCandidatura(
+  vagaId: string,
+  candidatura: Pick<Candidatura, "nome" | "email" | "habilidades"> & { pessoaId: string },
+): Promise<Gravou<Candidatura>> {
+  return gravar<Candidatura>("POST", `/vagas/${encodeURIComponent(vagaId)}/candidaturas`, candidatura);
+}
+
+export async function listarCandidaturasDe(pessoaId: string): Promise<Candidatura[]> {
+  return (await ler<Candidatura[]>(`/pessoas/${encodeURIComponent(pessoaId)}/candidaturas`, "candidaturas")) ?? [];
+}
+
+export async function contarCandidaturas(vagaId: string): Promise<number> {
+  const candidaturas = await ler<Candidatura[]>(`/vagas/${encodeURIComponent(vagaId)}/candidaturas`, "candidaturas");
+  return candidaturas?.length ?? 0;
+}
+
+export async function buscarNumeros(): Promise<Numeros> {
+  const numeros = await ler<Numeros>("/numeros", "vagas");
+  if (!numeros) throw new Error("GET /numeros respondeu 404");
+  return numeros;
+}
+
+export async function arquivarVaga(id: string): Promise<Gravou<Vaga>> {
+  return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, { arquivada: true });
+}

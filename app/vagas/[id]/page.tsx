@@ -1,15 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buscarVaga, listarVagas } from "@/lib/api";
+import { buscarVaga, contarCandidaturas } from "@/lib/api";
 import BotaoCopiarLink from "@/components/BotaoCopiarLink";
 import DescricaoDaVaga from "@/components/DescricaoDaVaga";
 import FormularioDeCandidatura from "@/components/FormularioDeCandidatura";
-import { prisma } from "@/lib/prisma";
-
-export async function generateStaticParams() {
-  const vagas = await listarVagas();
-  return vagas.map((vaga) => ({ id: vaga.id }));
-}
 
 export default async function PaginaDaVaga({
   params,
@@ -19,7 +13,7 @@ export default async function PaginaDaVaga({
   const { id } = await params;
   const vaga = await buscarVaga(id);
   if (!vaga) notFound();
-  const total = await prisma.candidatura.count({ where: { vagaId: id } });
+  const total = await contarCandidaturas(id);
 
   return (
     <article className="grid gap-4">
