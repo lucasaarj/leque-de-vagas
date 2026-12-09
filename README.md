@@ -3,7 +3,7 @@
 Mural acadêmico de vagas de entrada em tecnologia para quem está migrando de carreira. Empresas publicam oportunidades; candidatas encontram vagas que aceitam iniciantes e podem se candidatar pelo site. Projeto do curso Introdução ao Next.js, de NickDev.
 
 - **Repositório:** [lucasaarj/leque-de-vagas](https://github.com/lucasaarj/leque-de-vagas)
-- **Site:** [leque-de-vagas-sepia.vercel.app](https://leque-de-vagas-sepia.vercel.app) (o deploy da branch `modulo_11` está sendo validado antes da atualização da `main`).
+- **Site:** [Leque de Vagas na Vercel](https://leque-de-vagas-sepia.vercel.app)
 - **Dados:** API do Leque de Vagas, equipe `leque-de-vagas` · [documentação](https://aulas.umlequedetecnologia.com.br/api/leque-de-vagas/docs)
 
 ## A equipe
