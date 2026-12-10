@@ -19,14 +19,22 @@ export default async function Painel() {
       <h1>Olá, {quem.nome}</h1>
       {quem.papel === "empresa" ? <PainelDaEmpresa quem={quem} /> : <PainelDaCandidata quem={quem} />}
       <form action={sair}><BotaoDeEnviar enviando="Saindo…">Sair</BotaoDeEnviar></form>
+      <div className="grid max-w-md gap-2">
+        <h2>Apagar conta</h2>
+        <p>A conta e as candidaturas serão apagadas. Esta ação não pode ser desfeita.</p>
+        <BotaoDeApagar acao={apagarConta} pergunta="Apagar a sua conta? As suas candidaturas vão junto." enviando="Apagando…">
+          Apagar a minha conta
+        </BotaoDeApagar>
+      </div>
     </section>
   );
 }
 
 async function PainelDaEmpresa({ quem }: { quem: NonNullable<Awaited<ReturnType<typeof usuarioAtual>>> }) {
-  const [empresa, vagas] = await Promise.all([
+  const [empresa, vagas, arquivadas] = await Promise.all([
     quem.empresaSlug ? buscarEmpresa(quem.empresaSlug) : undefined,
     listarVagasDoAutor(quem.id),
+    listarArquivadasDoAutor(quem.id),
   ]);
   return (
     <>
