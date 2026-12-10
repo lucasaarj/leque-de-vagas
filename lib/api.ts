@@ -94,6 +94,14 @@ export async function guardarVaga(vaga: VagaNova & { empresaSlug: string; autorI
   return gravar<Vaga>("POST", "/vagas", vaga);
 }
 
+export async function trocarVaga(id: string, vaga: VagaNova): Promise<Gravou<Vaga>> {
+  return gravar<Vaga>("PUT", `/vagas/${encodeURIComponent(id)}`, vaga);
+}
+
+export async function apagarVaga(id: string): Promise<Gravou<null>> {
+  return gravar<null>("DELETE", `/vagas/${encodeURIComponent(id)}`);
+}
+
 export async function guardarEmpresa(slug: string, empresa: Omit<Empresa, "slug">): Promise<Gravou<Empresa>> {
   return gravar<Empresa>("PUT", `/empresas/${encodeURIComponent(slug)}`, empresa);
 }
@@ -122,4 +130,16 @@ export async function buscarNumeros(): Promise<Numeros> {
 
 export async function arquivarVaga(id: string): Promise<Gravou<Vaga>> {
   return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, { arquivada: true });
+}
+
+export async function desarquivarVaga(id: string): Promise<Gravou<Vaga>> {
+  return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, { arquivada: false });
+}
+
+export async function listarArquivadasDoAutor(autorId: string): Promise<Vaga[]> {
+  return (await ler<Vaga[]>(`/vagas?autor=${encodeURIComponent(autorId)}&arquivada=true`, "vagas")) ?? [];
+}
+
+export async function apagarPessoa(id: string): Promise<Gravou<null>> {
+  return gravar<null>("DELETE", `/pessoas/${encodeURIComponent(id)}`);
 }

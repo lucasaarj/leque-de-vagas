@@ -1,12 +1,13 @@
 import BotaoDeApagar from "@/components/BotaoDeApagar";
-import { apagar, arquivar } from "../vagas/acoes";
+import { arquivar, desarquivar } from "../vagas/acoes";
+import { apagar as apagarVagaDefinitivamente } from "@/app/vagas/[id]/editar/acoes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import BotaoDeEnviar from "@/components/BotaoDeEnviar";
-import { listarCandidaturasDe, listarVagasDoAutor, buscarEmpresa } from "@/lib/api";
+import { listarArquivadasDoAutor, listarCandidaturasDe, listarVagasDoAutor, buscarEmpresa } from "@/lib/api";
 import { usuarioAtual } from "@/lib/sessao";
-import { sair } from "./acoes";
+import { apagarConta, desistir, sair } from "./acoes";
 
 export const metadata: Metadata = { title: "Minha área · Leque de Vagas" };
 
@@ -38,7 +39,10 @@ async function PainelDaEmpresa({ quem }: { quem: NonNullable<Awaited<ReturnType<
               key={vaga.id}
               className="grid gap-3 rounded-xl border border-borda bg-superficie p-4 sm:grid-cols-[1fr_auto] sm:items-center"
           >
-            <Link href={`/vagas/${vaga.id}`}>{vaga.titulo}</Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={`/vagas/${vaga.id}`}>{vaga.titulo}</Link>
+              <Link href={`/vagas/${vaga.id}/editar`} className="text-sm underline">Editar</Link>
+            </div>
 
             <div className="flex flex-wrap gap-2">
                 <form action={arquivar}>
@@ -50,8 +54,8 @@ async function PainelDaEmpresa({ quem }: { quem: NonNullable<Awaited<ReturnType<
 
 
                 <BotaoDeApagar
-                  acao={apagar.bind(null, vaga.id)}
-                  pergunta="Tem certeza de que deseja apagar esta vaga? Essa ação não pode ser desfeita."
+                  acao={apagarVagaDefinitivamente.bind(null, vaga.id)}
+                  pergunta={`Apagar "${vaga.titulo}"? As candidaturas dela vão junto.`}
                   enviando="Apagando…"
                 >
                   Apagar
@@ -61,6 +65,22 @@ async function PainelDaEmpresa({ quem }: { quem: NonNullable<Awaited<ReturnType<
   
           ))}
         </ul>
+      )}
+      {arquivadas.length > 0 && (
+        <section className="mt-6">
+          <h2>Arquivadas</h2>
+          <ul className="grid list-none gap-3 p-0">
+            {arquivadas.map((vaga) => (
+              <li key={vaga.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-borda bg-superficie p-4">
+                <span>{vaga.titulo}</span>
+                <form action={desarquivar}>
+                  <input type="hidden" name="id" value={vaga.id} />
+                  <BotaoDeEnviar enviando="Desarquivando…">Desarquivar</BotaoDeEnviar>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );
@@ -74,7 +94,16 @@ async function PainelDaCandidata({ quem }: { quem: NonNullable<Awaited<ReturnTyp
       {candidaturas.length === 0 ? <p>Nenhuma ainda. <Link href="/vagas">Ver as vagas</Link></p> : (
         <ul className="grid list-none gap-3 p-0">
           {candidaturas.map((candidatura) => (
-            <li key={candidatura.id} className="rounded-xl border border-borda bg-superficie p-4"><Link href={`/vagas/${candidatura.vaga.id}`}>{candidatura.vaga.titulo}<span className="mt-1 block text-sm text-suave">{candidatura.vaga.empresa} · enviada em {new Date(candidatura.enviadaEm).toLocaleDateString("pt-BR")}</span></Link></li>
+            <li key={candidatura.id} className="grid gap-3 rounded-xl border border-borda bg-superficie p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+              <Link href={`/vagas/${candidatura.vaga.id}`}>{candidatura.vaga.titulo}<span className="mt-1 block text-sm text-suave">{candidatura.vaga.empresa} · enviada em {new Date(candidatura.enviadaEm).toLocaleDateString("pt-BR")}</span></Link>
+              <BotaoDeApagar
+                acao={desistir.bind(null, candidatura.id)}
+                pergunta={`Desistir da candidatura a "${candidatura.vaga.titulo}"?`}
+                enviando="Desistindo…"
+              >
+                Desistir
+              </BotaoDeApagar>
+            </li>
           ))}
         </ul>
       )}

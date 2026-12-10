@@ -67,4 +67,4 @@ A matriz de autorização está em [PERMISSOES.md](./PERMISSOES.md), e as verifi
 
 ## Estado de integração
 
-A branch local `modulo_9` está migrando as leituras e gravações de vagas, empresas, contas e candidaturas para a API compartilhada. O nome da equipe na API é `leque-de-vagas`; a documentação fica em [Manual da API do Leque de Vagas](https://aulas.umlequedetecnologia.com.br/api/leque-de-vagas/docs). O pacote e os arquivos do Prisma permanecem no repositório nesta etapa, mas as páginas e ações do módulo 9 não devem consultar esse banco local.
+A aplicação usa a API compartilhada da equipe `leque-de-vagas`; a documentação fica em [Manual da API do Leque de Vagas](https://aulas.umlequedetecnologia.com.br/api/leque-de-vagas/docs). O pacote e os arquivos do Prisma permanecem no repositório nesta etapa, mas as páginas e ações dos módulos 9 e 10 usam a API, sem consultar esse banco local.

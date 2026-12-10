@@ -12,6 +12,14 @@ export function podeCandidatar(quem: Quem | null): quem is Quem {
   return quem?.papel === "candidata";
 }
 
+export function podeEditarVaga(quem: Quem | null, vaga: { autorId: string | null }) {
+  return podeArquivar(quem, vaga);
+}
+
+export function podeDesistir(quem: Quem | null, candidatura: { pessoaId?: string | null }) {
+  return quem !== null && candidatura.pessoaId === quem.id;
+}
+
 export function podeArquivar(quem: Quem | null, vaga: { autorId: string | null }) {
   return quem !== null && vaga.autorId !== null && vaga.autorId === quem.id;
 }
