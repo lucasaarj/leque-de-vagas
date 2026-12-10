@@ -17,14 +17,14 @@ export default function FormularioDaEmpresa({ empresa }: { empresa: Empresa }) {
   const [estado, acaoDoForm] = useActionState(acaoComSlug, ESTADO_INICIAL);
 
   return (
-    <form action={acaoDoForm} className="grid max-w-2xl gap-4" noValidate>
+    <form action={acaoDoForm} className="grid max-w-2xl gap-4" noValidate key={JSON.stringify(estado.valores)}>
       {/* O ?? garante que o primeiro carregamento mostre o valor atual, e
           uma recusa devolva o que a pessoa tinha acabado de digitar. */}
       <Campo rotulo="Nome" name="nome" defaultValue={estado.valores.nome ?? empresa.nome} erro={estado.erros.nome} />
       <CampoTexto rotulo="Sobre" name="sobre" rows={5} defaultValue={estado.valores.sobre ?? empresa.sobre} erro={estado.erros.sobre} />
       <Campo rotulo="Site" name="site" type="url" defaultValue={estado.valores.site ?? empresa.site} erro={estado.erros.site} />
 
-      <BotaoDeEnviar>Salvar</BotaoDeEnviar>
+      <BotaoDeEnviar enviando="Salvando…">Salvar</BotaoDeEnviar>
 
       {/* O recado geral. role="status" faz o leitor de tela anunciar a
           mudança — quem não está olhando a tela precisa saber que salvou. */}
