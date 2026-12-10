@@ -128,6 +128,14 @@ export async function buscarNumeros(): Promise<Numeros> {
   return numeros;
 }
 
+export async function buscarCandidatura(id: string): Promise<Candidatura | undefined> {
+  return ler<Candidatura>(`/candidaturas/${encodeURIComponent(id)}`, "candidaturas");
+}
+
+export async function apagarCandidatura(id: string): Promise<Gravou<null>> {
+  return gravar<null>("DELETE", `/candidaturas/${encodeURIComponent(id)}`);
+}
+
 export async function arquivarVaga(id: string): Promise<Gravou<Vaga>> {
   return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, { arquivada: true });
 }
